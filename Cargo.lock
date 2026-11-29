@@ -2289,20 +2289,30 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6ba9c57bfcab8ed6b8476e8076724e72d9473bae72952aed175f98e97a27f07"
 
 [[package]]
-name = "rusty_xml-parser"
-version = "0.10.6"
+name = "rusty_xml-core"
+version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c783519ea7a90141d44dc8b9ea93a7b96b26ae524ffa0c7e0f6a4a8d8aea4164"
+checksum = "c8f4b1bc023ae6424a89c2b36112221f573b4dd60aedd52d281a70f48e2db688"
 dependencies = [
+ "rusty_xml-tree",
+]
+
+[[package]]
+name = "rusty_xml-parser"
+version = "0.11.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9e2e284c4ce9d57fd36d7e9dc133d09800f58ec52feaef6996ea43d618c23329"
+dependencies = [
+ "rusty_xml-core",
  "rusty_xml-sax",
  "rusty_xml-tree",
 ]
 
 [[package]]
 name = "rusty_xml-reader"
-version = "0.10.6"
+version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a958fc88aba53a88944d6af3525e7d6bf3e3b8d096d6f5f8cd9fedd306eb2347"
+checksum = "d930191c1946cc0f8684fb42d0b3535aaa43bc05d9267670e8e0d88cedb55c38"
 dependencies = [
  "rusty_xml-parser",
  "rusty_xml-tree",
@@ -2310,15 +2320,15 @@ dependencies = [
 
 [[package]]
 name = "rusty_xml-sax"
-version = "0.10.6"
+version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7919b6798f51c4dcce5630d563dab40f0cc8762b143d2a614340dd33d5f7df43"
+checksum = "98e37e7e19d7b717b55cf488bfdc693950ad5abf8e384feb9284f0e85e926ae8"
 
 [[package]]
 name = "rusty_xml-tree"
-version = "0.10.6"
+version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "23ee0a1b3118a863a2e1ac424774042da8e750aaac5303e59a3fd8a0aaaa013d"
+checksum = "39d6eaa3eaeda15cc7e81736dda9d82dd9d28c5f1591eb9b3a1f2373a3fcde11"
 dependencies = [
  "compact_str",
 ]
