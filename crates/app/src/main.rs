@@ -781,6 +781,11 @@ static ALLOC: starfire_alloc::Alloc = starfire_alloc::Alloc;
 // Top-level init failures (event loop / GPU) are fatal and worth a panic.
 #[allow(clippy::expect_used)]
 fn main() {
+    // MUST be the first statement: in a helper copy of this program started by rusty_nvpower it does the
+    // NVIDIA driver-profile work and exits, so the NVIDIA library is never loaded in the real process
+    // (loading it moves a process to the NVIDIA GPU on hybrid laptops and broke desktop capture).
+    #[cfg(windows)]
+    rusty_nvpower::run_helper_if_asked();
     let alloc = starfire_alloc::configure(starfire_alloc::Profile::LongLived);
     eprintln!(
         "[starfire] allocator rusty_alloc {} (purge_delay {}, secure {})",
