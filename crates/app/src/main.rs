@@ -193,7 +193,36 @@ fn display_refresh_hz() -> Option<u32> {
         (hz >= 24).then_some(hz as u32)
     }
 }
-#[cfg(not(target_os = "macos"))]
+/// The primary display's refresh rate (Windows).
+#[cfg(windows)]
+fn display_refresh_hz() -> Option<u32> {
+    use std::ffi::c_void;
+    #[link(name = "user32")]
+    extern "system" {
+        fn GetDC(window: *mut c_void) -> *mut c_void;
+        fn ReleaseDC(window: *mut c_void, dc: *mut c_void) -> i32;
+    }
+    #[link(name = "gdi32")]
+    extern "system" {
+        fn GetDeviceCaps(dc: *mut c_void, index: i32) -> i32;
+    }
+    /// `VREFRESH` (wingdi.h); 0 and 1 mean "the hardware default", i.e. unknown.
+    const VREFRESH: i32 = 116;
+    // SAFETY: a null window means the whole screen; the context is checked before use and
+    // released exactly once.
+    let hz = unsafe {
+        let dc = GetDC(std::ptr::null_mut());
+        if dc.is_null() {
+            return None;
+        }
+        let hz = GetDeviceCaps(dc, VREFRESH);
+        ReleaseDC(std::ptr::null_mut(), dc);
+        hz
+    };
+    u32::try_from(hz).ok().filter(|hz| *hz > 1)
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
 fn display_refresh_hz() -> Option<u32> {
     None
 }
@@ -800,6 +829,12 @@ fn main() {
         if let Some(hz) = display_refresh_hz() {
             eprintln!("[starfire] display {hz} Hz → requesting {hz} fps (STARFIRE_FPS overrides)");
             std::env::set_var("STARFIRE_FPS", hz.to_string());
+            // The default bitrate is meant for 60 fps; more frames at the same rate would
+            // each get fewer bits. Scale it so every frame looks as good.
+            if env("STARFIRE_BITRATE").is_none() && hz > 60 {
+                let kbps = StarfireConfig::default().bitrate_kbps as u64 * hz as u64 / 60;
+                std::env::set_var("STARFIRE_BITRATE", kbps.to_string());
+            }
         }
     }
 
