@@ -61,12 +61,13 @@ pub fn promote_current_thread(role: Role) -> bool {
     imp::promote(role)
 }
 
-/// Ask the OS for fine timer resolution for this process, once. On Windows a sleep of a
-/// millisecond or less otherwise rounds up to the 15.6 ms system tick, so a thread that
-/// polls a socket and sleeps between polls can add up to ~15 ms to every control message
-/// and input event it handles; a loopback round trip measured 9-14 ms before this and
-/// should be well under 1 ms. Also opts the process out of the power-throttling that makes
-/// Windows 11 ignore the request for a process with no visible window (a headless host).
+/// Ask the OS for fine timer resolution for this process, once. On Windows a timed wait
+/// (channel and condition-variable timeouts) otherwise rounds up to the 15.6 ms system tick:
+/// the control thread's 2 ms `recv_timeout` really took 15 ms, which delayed ENet's
+/// acknowledgements and retransmits and inflated the reported round trip (10 ms on loopback,
+/// 2 ms with this). It does not change how fast input is sent, which wakes the thread at once,
+/// nor `thread::sleep`, which already uses high-resolution timers. Also opts the process out of
+/// the power throttling that makes Windows 11 ignore the request with no visible window.
 /// `STARFIRE_TIMER_RES=0` leaves the OS default (the A/B baseline). A no-op elsewhere.
 pub fn raise_timer_resolution() {
     static ONCE: std::sync::Once = std::sync::Once::new();
