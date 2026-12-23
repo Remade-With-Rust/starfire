@@ -567,6 +567,8 @@ impl Client {
         frame_pending: Arc<AtomicBool>,
     ) -> Client {
         starfire_rt::set_enabled(cfg.realtime_threads);
+        // Finer than the 15.6 ms default tick: every poll-and-sleep loop below waits on it.
+        starfire_rt::raise_timer_resolution();
         // Before any decoder or decode device exists.
         #[cfg(windows)]
         let power = NvPowerGuard::engage();
