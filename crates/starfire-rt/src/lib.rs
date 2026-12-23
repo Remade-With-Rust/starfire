@@ -118,18 +118,32 @@ mod imp {
     #[link(name = "kernel32")]
     extern "system" {
         fn GetCurrentProcess() -> isize;
-        fn SetProcessInformation(process: isize, class: i32, info: *const ProcessPowerThrottlingState, size: u32) -> i32;
+        fn SetProcessInformation(
+            process: isize,
+            class: i32,
+            info: *const ProcessPowerThrottlingState,
+            size: u32,
+        ) -> i32;
     }
 
     pub fn raise_timer_resolution() {
         // ProcessPowerThrottling = 4; version 1; EXECUTION_SPEED = 0x1, IGNORE_TIMER_RESOLUTION = 0x4.
         // A control bit with its state bit clear means "do not throttle this".
-        let state = ProcessPowerThrottlingState { version: 1, control_mask: 0x1 | 0x4, state_mask: 0 };
+        let state = ProcessPowerThrottlingState {
+            version: 1,
+            control_mask: 0x1 | 0x4,
+            state_mask: 0,
+        };
         // SAFETY: `state` is a live, correctly laid-out PROCESS_POWER_THROTTLING_STATE for the
         // duration of the call; the pseudo-handle from `GetCurrentProcess` is always valid.
         // `timeBeginPeriod` takes one integer. Both only change this process's own settings.
         unsafe {
-            let _ = SetProcessInformation(GetCurrentProcess(), 4, &state, core::mem::size_of::<ProcessPowerThrottlingState>() as u32);
+            let _ = SetProcessInformation(
+                GetCurrentProcess(),
+                4,
+                &state,
+                core::mem::size_of::<ProcessPowerThrottlingState>() as u32,
+            );
             let _ = timeBeginPeriod(1);
         }
     }
