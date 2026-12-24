@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.3](https://github.com/Remade-With-Rust/starfire/compare/starfire-protocol-v0.0.2...starfire-protocol-v0.0.3) - 2026-12-24
+
+### Other
+
+- update Cargo.toml dependencies
+
 ## [0.0.2](https://github.com/Remade-With-Rust/starfire/compare/starfire-protocol-v0.0.1...starfire-protocol-v0.0.2) - 2026-11-29
 
 ### Other
