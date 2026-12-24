@@ -466,6 +466,50 @@ impl Notify {
     }
 }
 
+/// Holds the NVIDIA driver's per-application "prefer maximum performance" power mode for
+/// exactly as long as a stream's client exists. At a light, steady load the driver otherwise
+/// drops the card to its lowest power state and hardware decode slows. The mode is switched
+/// on BEFORE the decoder opens (a running decoder does not pick it up) and off when the client
+/// is dropped. It removes the setting only if this run wrote it, so a setting the user chose
+/// is never touched. Best-effort and never fatal; `RUSTY_NVPOWER=off` opts out.
+#[cfg(windows)]
+struct NvPowerGuard {
+    applied_by_us: bool,
+}
+
+#[cfg(windows)]
+impl NvPowerGuard {
+    fn engage() -> Self {
+        let applied_by_us = match rusty_nvpower::prefer_max_performance() {
+            Ok(rusty_nvpower::Outcome::Applied | rusty_nvpower::Outcome::Resumed) => {
+                eprintln!("[starfire] nvidia power profile: applied for this stream");
+                true
+            }
+            Ok(other) => {
+                eprintln!("[starfire] nvidia power profile: {other:?}");
+                false
+            }
+            Err(e) => {
+                eprintln!("[starfire] nvidia power profile unavailable: {e:?}");
+                false
+            }
+        };
+        NvPowerGuard { applied_by_us }
+    }
+}
+
+#[cfg(windows)]
+impl Drop for NvPowerGuard {
+    fn drop(&mut self) {
+        if self.applied_by_us {
+            match rusty_nvpower::remove() {
+                Ok(_) => eprintln!("[starfire] nvidia power profile: removed (stream ended)"),
+                Err(e) => eprintln!("[starfire] nvidia power profile: remove failed: {e:?}"),
+            }
+        }
+    }
+}
+
 /// An embeddable Starfire client. [`Client::connect`] spawns the full pipeline
 /// on background threads; the caller polls events and presents [`latest`].
 ///
@@ -486,6 +530,9 @@ pub struct Client {
     stats: Arc<Mutex<StatsState>>,
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
+    /// Power mode held while this client (the stream) exists; dropped with it.
+    #[cfg(windows)]
+    _power: NvPowerGuard,
 }
 
 impl Client {
@@ -520,6 +567,11 @@ impl Client {
         frame_pending: Arc<AtomicBool>,
     ) -> Client {
         starfire_rt::set_enabled(cfg.realtime_threads);
+        // Finer than the 15.6 ms default tick, which every timed channel wait rounds up to.
+        starfire_rt::raise_timer_resolution();
+        // Before any decoder or decode device exists.
+        #[cfg(windows)]
+        let power = NvPowerGuard::engage();
         let latest: Arc<Mutex<Option<VideoFrame>>> = Arc::new(Mutex::new(None));
         let (audio_tx, audio_rx) = if cfg.audio {
             let (tx, rx) = std::sync::mpsc::sync_channel::<Vec<u8>>(AUDIO_QUEUE);
@@ -564,6 +616,8 @@ impl Client {
             stats,
             stop,
             thread,
+            #[cfg(windows)]
+            _power: power,
         }
     }
 

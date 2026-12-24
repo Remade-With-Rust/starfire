@@ -23,5 +23,8 @@ starfire-input = { path = "../starfire-input" }
 winit = { workspace = true } # window + event loop for the render surface
 # dioxus is added when the session UI lands (Phase 1).
 
+[target.'cfg(windows)'.dependencies]
+rusty_nvpower = "0.1" # NVIDIA per-app power mode (helper hook first in main)
+
 [lints]
 workspace = true

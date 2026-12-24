@@ -14,5 +14,8 @@ starfire-core = { path = "../starfire-core" }
 starfire-decode = { path = "../starfire-decode" }
 starfire-rt = { path = "../starfire-rt" }
 
+[target.'cfg(windows)'.dependencies]
+rusty_nvpower = "0.1" # NVIDIA per-app power mode, held for the life of a stream
+
 [lints]
 workspace = true

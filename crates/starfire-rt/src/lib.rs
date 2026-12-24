@@ -61,6 +61,23 @@ pub fn promote_current_thread(role: Role) -> bool {
     imp::promote(role)
 }
 
+/// Ask the OS for fine timer resolution for this process, once. On Windows a timed wait
+/// (channel and condition-variable timeouts) otherwise rounds up to the 15.6 ms system tick:
+/// the control thread's 2 ms `recv_timeout` really took 15 ms, which delayed ENet's
+/// acknowledgements and retransmits and inflated the reported round trip (10 ms on loopback,
+/// 2 ms with this). It does not change how fast input is sent, which wakes the thread at once,
+/// nor `thread::sleep`, which already uses high-resolution timers. Also opts the process out of
+/// the power throttling that makes Windows 11 ignore the request with no visible window.
+/// `STARFIRE_TIMER_RES=0` leaves the OS default (the A/B baseline). A no-op elsewhere.
+pub fn raise_timer_resolution() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        if std::env::var("STARFIRE_TIMER_RES").as_deref() != Ok("0") {
+            imp::raise_timer_resolution();
+        }
+    });
+}
+
 #[cfg(windows)]
 mod imp {
     use super::Role;
@@ -85,6 +102,51 @@ mod imp {
         // that handle and an integer and touches no caller memory.
         unsafe { SetThreadPriority(GetCurrentThread(), level) != 0 }
     }
+
+    #[link(name = "winmm")]
+    extern "system" {
+        fn timeBeginPeriod(period_ms: u32) -> u32;
+    }
+
+    #[repr(C)]
+    struct ProcessPowerThrottlingState {
+        version: u32,
+        control_mask: u32,
+        state_mask: u32,
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetCurrentProcess() -> isize;
+        fn SetProcessInformation(
+            process: isize,
+            class: i32,
+            info: *const ProcessPowerThrottlingState,
+            size: u32,
+        ) -> i32;
+    }
+
+    pub fn raise_timer_resolution() {
+        // ProcessPowerThrottling = 4; version 1; EXECUTION_SPEED = 0x1, IGNORE_TIMER_RESOLUTION = 0x4.
+        // A control bit with its state bit clear means "do not throttle this".
+        let state = ProcessPowerThrottlingState {
+            version: 1,
+            control_mask: 0x1 | 0x4,
+            state_mask: 0,
+        };
+        // SAFETY: `state` is a live, correctly laid-out PROCESS_POWER_THROTTLING_STATE for the
+        // duration of the call; the pseudo-handle from `GetCurrentProcess` is always valid.
+        // `timeBeginPeriod` takes one integer. Both only change this process's own settings.
+        unsafe {
+            let _ = SetProcessInformation(
+                GetCurrentProcess(),
+                4,
+                &state,
+                core::mem::size_of::<ProcessPowerThrottlingState>() as u32,
+            );
+            let _ = timeBeginPeriod(1);
+        }
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -104,6 +166,9 @@ mod imp {
         // integers and touches no caller memory.
         unsafe { pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0) == 0 }
     }
+
+    /// macOS timers are already fine-grained.
+    pub fn raise_timer_resolution() {}
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]
@@ -115,6 +180,8 @@ mod imp {
     pub fn promote(_role: Role) -> bool {
         false
     }
+
+    pub fn raise_timer_resolution() {}
 }
 
 #[cfg(test)]
