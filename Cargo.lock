@@ -2532,7 +2532,7 @@ dependencies = [
 
 [[package]]
 name = "starfire-alloc"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "rusty_alloc",
  "rusty_alloc-api",
@@ -2540,7 +2540,7 @@ dependencies = [
 
 [[package]]
 name = "starfire-app"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "rusty_nvpower",
  "starfire-alloc",
@@ -2555,7 +2555,7 @@ dependencies = [
 
 [[package]]
 name = "starfire-audio"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "cpal",
  "rusty-opus",
@@ -2565,7 +2565,7 @@ dependencies = [
 
 [[package]]
 name = "starfire-client"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "rusty_nvpower",
  "starfire-core",
@@ -2575,7 +2575,7 @@ dependencies = [
 
 [[package]]
 name = "starfire-core"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "aes",
  "aes-gcm",
@@ -2597,7 +2597,7 @@ dependencies = [
 
 [[package]]
 name = "starfire-decode"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "starfire-core",
  "thiserror 2.0.21",
@@ -2606,14 +2606,14 @@ dependencies = [
 
 [[package]]
 name = "starfire-fixture-slicer"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "starfire-testkit",
 ]
 
 [[package]]
 name = "starfire-input"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "starfire-core",
  "thiserror 2.0.21",
@@ -2621,7 +2621,7 @@ dependencies = [
 
 [[package]]
 name = "starfire-protocol"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "aes",
  "getrandom 0.2.17",
@@ -2636,7 +2636,7 @@ dependencies = [
 
 [[package]]
 name = "starfire-render"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "bytemuck",
  "pollster",
@@ -2649,11 +2649,11 @@ dependencies = [
 
 [[package]]
 name = "starfire-rt"
-version = "0.0.2"
+version = "0.0.3"
 
 [[package]]
 name = "starfire-testkit"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
